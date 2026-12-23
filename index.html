@@ -1,0 +1,1044 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FacePulse — Local Face Recognition Tracker</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/@vladmandic/face-api/dist/face-api.js"></script>
+  <style>
+    :root {
+      --bg: #F8F9FB;
+      --dot: #dde2ec;
+      --card: rgba(255, 255, 255, 0.88);
+      --card-solid: #ffffff;
+      --border: rgba(15, 23, 42, 0.08);
+      --text: #0f172a;
+      --muted: #64748b;
+      --indigo: #4f46e5;
+      --indigo-soft: #eef2ff;
+      --indigo-hover: #4338ca;
+      --coral: #ea580c;
+      --coral-soft: #fff7ed;
+      --coral-hover: #c2410c;
+      --danger: #dc2626;
+      --danger-soft: #fef2f2;
+      --shadow: 0 10px 30px -10px rgba(15, 23, 42, 0.08), 0 4px 12px -4px rgba(15, 23, 42, 0.04);
+      --radius: 18px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: var(--bg);
+      background-image: radial-gradient(var(--dot) 1px, transparent 1px);
+      background-size: 20px 20px;
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.5;
+      padding: 20px;
+    }
+
+    .app {
+      max-width: 1200px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 16px 22px;
+      background: var(--card);
+      backdrop-filter: blur(14px);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-icon {
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, var(--indigo), #6366f1);
+      color: #fff;
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      font-size: 18px;
+      box-shadow: 0 6px 16px -4px rgba(79, 70, 229, 0.45);
+    }
+
+    .brand h1 {
+      font-size: 1.25rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+
+    .brand p {
+      font-size: 0.8rem;
+      color: var(--muted);
+      font-weight: 500;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 14px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      background: var(--indigo-soft);
+      color: var(--indigo);
+      border: 1px solid rgba(79, 70, 229, 0.16);
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--indigo);
+    }
+
+    .status-pill.loading {
+      background: var(--coral-soft);
+      color: var(--coral);
+      border-color: rgba(234, 88, 12, 0.2);
+    }
+
+    .status-pill.loading .status-dot {
+      background: var(--coral);
+      animation: pulse 1.2s infinite ease-in-out;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.4; transform: scale(0.8); }
+    }
+
+    .stats-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+    }
+
+    .stat-card {
+      background: var(--card);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px 20px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .stat-label {
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .stat-value {
+      font-size: 1.75rem;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+    }
+
+    .stat-value.indigo { color: var(--indigo); }
+    .stat-value.coral { color: var(--coral); }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 1.35fr 1fr;
+      gap: 20px;
+      align-items: start;
+    }
+
+    .card {
+      background: var(--card);
+      backdrop-filter: blur(14px);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      box-shadow: var(--shadow);
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .card-title {
+      font-size: 1rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .video-wrap {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 4 / 3;
+      background: #0f172a;
+      border-radius: 14px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+    }
+
+    video, canvas.overlay {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .video-placeholder {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      color: #cbd5e1;
+      text-align: center;
+      padding: 20px;
+      font-size: 0.9rem;
+    }
+
+    .legend {
+      display: flex;
+      gap: 16px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--muted);
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .swatch {
+      width: 10px;
+      height: 10px;
+      border-radius: 3px;
+    }
+
+    .swatch.indigo { background: var(--indigo); }
+    .swatch.coral { background: var(--coral); }
+
+    .controls-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    button {
+      font-family: inherit;
+      font-size: 0.86rem;
+      font-weight: 600;
+      padding: 10px 16px;
+      border-radius: 12px;
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: all 0.16s ease;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    button:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: var(--indigo);
+      color: #fff;
+      box-shadow: 0 6px 16px -6px rgba(79, 70, 229, 0.55);
+    }
+    .btn-primary:hover:not(:disabled) { background: var(--indigo-hover); }
+
+    .btn-secondary {
+      background: var(--card-solid);
+      color: var(--text);
+      border-color: var(--border);
+    }
+    .btn-secondary:hover:not(:disabled) { background: #f1f5f9; }
+
+    .btn-danger {
+      background: var(--danger-soft);
+      color: var(--danger);
+      border-color: rgba(220, 38, 38, 0.2);
+    }
+    .btn-danger:hover:not(:disabled) { background: #fee2e2; }
+
+    .btn-sm {
+      padding: 6px 10px;
+      font-size: 0.78rem;
+      border-radius: 9px;
+    }
+
+    .settings-grid {
+      margin-top: 16px;
+      padding-top: 16px;
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 16px;
+    }
+
+    .control-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .control-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .control-label span.val {
+      color: var(--indigo);
+      font-variant-numeric: tabular-nums;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--indigo);
+      cursor: pointer;
+    }
+
+    .toggle-row {
+      grid-column: 1 / -1;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 14px;
+      background: var(--coral-soft);
+      border: 1px solid rgba(234, 88, 12, 0.16);
+      border-radius: 12px;
+    }
+
+    .toggle-row strong {
+      font-size: 0.86rem;
+      color: var(--text);
+      display: block;
+    }
+
+    .toggle-row small {
+      font-size: 0.76rem;
+      color: var(--muted);
+    }
+
+    .switch {
+      position: relative;
+      display: inline-block;
+      width: 44px;
+      height: 24px;
+      flex-shrink: 0;
+    }
+
+    .switch input { opacity: 0; width: 0; height: 0; }
+
+    .slider {
+      position: absolute;
+      inset: 0;
+      background: #cbd5e1;
+      border-radius: 999px;
+      transition: 0.2s;
+      cursor: pointer;
+    }
+
+    .slider::before {
+      content: "";
+      position: absolute;
+      height: 18px;
+      width: 18px;
+      left: 3px;
+      bottom: 3px;
+      background: #fff;
+      border-radius: 50%;
+      transition: 0.2s;
+      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.15);
+    }
+
+    .switch input:checked + .slider {
+      background: var(--coral);
+    }
+
+    .switch input:checked + .slider::before {
+      transform: translateX(20px);
+    }
+
+    .face-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      max-height: 540px;
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 36px 16px;
+      color: var(--muted);
+      font-size: 0.88rem;
+      border: 1.5px dashed rgba(15, 23, 42, 0.12);
+      border-radius: 14px;
+      background: rgba(248, 250, 252, 0.6);
+    }
+
+    .face-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 10px;
+      border-radius: 14px;
+      background: var(--card-solid);
+      border: 1px solid var(--border);
+      transition: border-color 0.15s ease;
+    }
+
+    .face-item:hover {
+      border-color: rgba(79, 70, 229, 0.28);
+    }
+
+    .face-thumb {
+      width: 54px;
+      height: 54px;
+      border-radius: 12px;
+      object-fit: cover;
+      background: #e2e8f0;
+      flex-shrink: 0;
+      border: 2px solid var(--indigo-soft);
+    }
+
+    .face-info {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .face-name-input {
+      width: 100%;
+      font-family: inherit;
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: var(--text);
+      background: transparent;
+      border: 1px solid transparent;
+      border-radius: 7px;
+      padding: 2px 6px;
+      margin-left: -6px;
+    }
+
+    .face-name-input:hover, .face-name-input:focus {
+      background: var(--bg);
+      border-color: rgba(79, 70, 229, 0.35);
+      outline: none;
+    }
+
+    .face-meta {
+      font-size: 0.75rem;
+      color: var(--muted);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 2px;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-size: 0.7rem;
+      font-weight: 700;
+      background: var(--indigo-soft);
+      color: var(--indigo);
+    }
+
+    .db-actions {
+      display: flex;
+      gap: 8px;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: #0f172a;
+      color: #fff;
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.25s ease;
+      z-index: 50;
+      box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.35);
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.4);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 100;
+    }
+
+    .modal-backdrop.open { display: flex; }
+
+    .modal {
+      background: var(--card-solid);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 24px;
+      max-width: 400px;
+      width: 100%;
+      box-shadow: 0 24px 48px -12px rgba(15, 23, 42, 0.25);
+    }
+
+    .modal h3 {
+      font-size: 1.1rem;
+      font-weight: 800;
+      margin-bottom: 8px;
+    }
+
+    .modal p {
+      font-size: 0.88rem;
+      color: var(--muted);
+      margin-bottom: 20px;
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+    }
+
+    @media (max-width: 900px) {
+      .grid { grid-template-columns: 1fr; }
+      .stats-row { grid-template-columns: repeat(3, 1fr); gap: 10px; }
+      .stat-card { padding: 12px 14px; }
+      .stat-value { font-size: 1.35rem; }
+      .settings-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div class="brand">
+        <div class="brand-icon">FP</div>
+        <div>
+          <h1>FacePulse</h1>
+          <p>100% local browser face detection &amp; seen-before tracker</p>
+        </div>
+      </div>
+      <div id="statusPill" class="status-pill loading">
+        <span class="status-dot"></span>
+        <span id="statusText">Loading AI models…</span>
+      </div>
+    </header>
+
+    <section class="stats-row">
+      <div class="stat-card">
+        <span class="stat-label">Known Faces</span>
+        <span class="stat-value indigo" id="statKnown">0</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-label">In Frame</span>
+        <span class="stat-value coral" id="statInFrame">0</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-label">Total Sightings</span>
+        <span class="stat-value indigo" id="statSightings">0</span>
+      </div>
+    </section>
+
+    <main class="grid">
+      <section class="card">
+        <div class="card-header">
+          <h2 class="card-title">Live Camera Feed</h2>
+          <div class="legend">
+            <span class="legend-item"><span class="swatch indigo"></span>Seen Before</span>
+            <span class="legend-item"><span class="swatch coral"></span>New Face</span>
+          </div>
+        </div>
+
+        <div class="video-wrap">
+          <video id="video" autoplay muted playsinline></video>
+          <canvas id="overlay" class="overlay"></canvas>
+          <div id="videoPlaceholder" class="video-placeholder">
+            <strong>Camera is off</strong>
+            <span>Click <em>Start Camera</em> below to begin local face tracking.</span>
+          </div>
+        </div>
+
+        <div class="controls-bar">
+          <button id="btnToggleCam" class="btn-primary" disabled>Start Camera</button>
+          <button id="btnFlipCam" class="btn-secondary" disabled>Switch Camera</button>
+        </div>
+
+        <div class="settings-grid">
+          <div class="control-group">
+            <label class="control-label" for="thresholdRange">
+              Match Threshold (Euclidean)
+              <span class="val" id="thresholdVal">0.50</span>
+            </label>
+            <input type="range" id="thresholdRange" min="0.30" max="0.70" step="0.01" value="0.50" />
+          </div>
+
+          <div class="control-group">
+            <label class="control-label" for="cooldownRange">
+              Sighting Cooldown
+              <span class="val" id="cooldownVal">5s</span>
+            </label>
+            <input type="range" id="cooldownRange" min="1" max="30" step="1" value="5" />
+          </div>
+
+          <div class="toggle-row">
+            <div>
+              <strong>Auto-Capture New Faces</strong>
+              <small>Automatically save unrecognized faces to localStorage</small>
+            </div>
+            <label class="switch">
+              <input type="checkbox" id="autoCaptureToggle" checked />
+              <span class="slider"></span>
+            </label>
+          </div>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-header">
+          <h2 class="card-title">Saved Faces</h2>
+          <div class="db-actions">
+            <button id="btnExport" class="btn-secondary btn-sm">Export JSON</button>
+            <button id="btnClear" class="btn-danger btn-sm">Clear DB</button>
+          </div>
+        </div>
+
+        <div id="faceList" class="face-list">
+          <div class="empty-state">No faces saved yet. Start the camera and look into the frame.</div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <div id="confirmModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal">
+      <h3 id="modalTitle">Clear saved faces?</h3>
+      <p>This will permanently remove all saved facial embeddings, thumbnails, and sighting counts from this browser's local storage.</p>
+      <div class="modal-actions">
+        <button id="btnCancelClear" class="btn-secondary">Cancel</button>
+        <button id="btnConfirmClear" class="btn-danger">Clear Everything</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const MODEL_URL = 'https://cdn.jsdelivr.net/npm/@vladmandic/face-api/model/';
+    const STORAGE_KEY = 'facepulse_db_v1';
+
+    const statusPill = document.getElementById('statusPill');
+    const statusText = document.getElementById('statusText');
+    const video = document.getElementById('video');
+    const overlay = document.getElementById('overlay');
+    const videoPlaceholder = document.getElementById('videoPlaceholder');
+    const btnToggleCam = document.getElementById('btnToggleCam');
+    const btnFlipCam = document.getElementById('btnFlipCam');
+    const thresholdRange = document.getElementById('thresholdRange');
+    const thresholdVal = document.getElementById('thresholdVal');
+    const cooldownRange = document.getElementById('cooldownRange');
+    const cooldownVal = document.getElementById('cooldownVal');
+    const autoCaptureToggle = document.getElementById('autoCaptureToggle');
+    const faceList = document.getElementById('faceList');
+    const statKnown = document.getElementById('statKnown');
+    const statInFrame = document.getElementById('statInFrame');
+    const statSightings = document.getElementById('statSightings');
+    const btnExport = document.getElementById('btnExport');
+    const btnClear = document.getElementById('btnClear');
+    const confirmModal = document.getElementById('confirmModal');
+    const btnCancelClear = document.getElementById('btnCancelClear');
+    const btnConfirmClear = document.getElementById('btnConfirmClear');
+    const toast = document.getElementById('toast');
+
+    let modelsLoaded = false;
+    let stream = null;
+    let detectTimer = null;
+    let facingMode = 'user';
+    let isProcessing = false;
+    let faceDB = loadDB();
+
+    function loadDB() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        return raw ? JSON.parse(raw) : [];
+      } catch {
+        return [];
+      }
+    }
+
+    function saveDB() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(faceDB));
+      } catch (err) {
+        showToast('Storage full — export JSON and clear old entries.');
+      }
+    }
+
+    function showToast(msg) {
+      toast.textContent = msg;
+      toast.classList.add('show');
+      clearTimeout(toast._t);
+      toast._t = setTimeout(() => toast.classList.remove('show'), 2600);
+    }
+
+    function formatTime(ts) {
+      return new Date(ts).toLocaleString([], {
+        month: 'short',
+        day: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit'
+      });
+    }
+
+    function updateStats(inFrame = 0) {
+      statKnown.textContent = faceDB.length;
+      statInFrame.textContent = inFrame;
+      statSightings.textContent = faceDB.reduce((sum, f) => sum + (f.seenCount || 1), 0);
+    }
+
+    function renderFaces() {
+      updateStats(Number(statInFrame.textContent) || 0);
+      if (faceDB.length === 0) {
+        faceList.innerHTML = '<div class="empty-state">No faces saved yet. Start the camera and look into the frame.</div>';
+        return;
+      }
+
+      const sorted = [...faceDB].sort((a, b) => b.lastSeen - a.lastSeen);
+      faceList.innerHTML = sorted.map(face => `
+        <div class="face-item" data-id="${face.id}">
+          <img class="face-thumb" src="${face.thumbnail}" alt="${escapeHtml(face.name)}" />
+          <div class="face-info">
+            <input class="face-name-input" type="text" value="${escapeHtml(face.name)}" aria-label="Rename face" />
+            <div class="face-meta">
+              <span class="badge">Seen ${face.seenCount}x</span>
+              <span>Last: ${formatTime(face.lastSeen)}</span>
+            </div>
+          </div>
+          <button class="btn-secondary btn-sm btn-del" title="Remove face">Delete</button>
+        </div>
+      `).join('');
+
+      faceList.querySelectorAll('.face-item').forEach(el => {
+        const id = el.dataset.id;
+        const input = el.querySelector('.face-name-input');
+        const delBtn = el.querySelector('.btn-del');
+
+        input.addEventListener('change', () => {
+          const item = faceDB.find(f => f.id === id);
+          if (item) {
+            item.name = input.value.trim() || item.name;
+            saveDB();
+            showToast(`Renamed to "${item.name}"`);
+          }
+        });
+
+        delBtn.addEventListener('click', () => {
+          faceDB = faceDB.filter(f => f.id !== id);
+          saveDB();
+          renderFaces();
+          showToast('Face removed');
+        });
+      });
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, c => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[c]));
+    }
+
+    function euclideanDistance(a, b) {
+      let sum = 0;
+      for (let i = 0; i < a.length; i++) {
+        const d = a[i] - b[i];
+        sum += d * d;
+      }
+      return Math.sqrt(sum);
+    }
+
+    function captureThumbnail(box) {
+      const size = 96;
+      const pad = Math.max(box.width, box.height) * 0.25;
+      const sx = Math.max(0, box.x - pad);
+      const sy = Math.max(0, box.y - pad);
+      const sw = Math.min(video.videoWidth - sx, box.width + pad * 2);
+      const sh = Math.min(video.videoHeight - sy, box.height + pad * 2);
+
+      const c = document.createElement('canvas');
+      c.width = size;
+      c.height = size;
+      const ctx = c.getContext('2d');
+      ctx.drawImage(video, sx, sy, sw, sh, 0, 0, size, size);
+      return c.toDataURL('image/jpeg', 0.72);
+    }
+
+    async function loadModels() {
+      try {
+        await Promise.all([
+          faceapi.nets.tinyFaceDetector.loadFromUri(MODEL_URL),
+          faceapi.nets.faceLandmark68TinyNet.loadFromUri(MODEL_URL),
+          faceapi.nets.faceRecognitionNet.loadFromUri(MODEL_URL)
+        ]);
+        modelsLoaded = true;
+        statusPill.classList.remove('loading');
+        statusText.textContent = 'Models ready (local)';
+        btnToggleCam.disabled = false;
+        btnFlipCam.disabled = false;
+      } catch (err) {
+        statusText.textContent = 'Failed to load models';
+        console.error(err);
+      }
+    }
+
+    async function startCamera() {
+      if (stream) stopCamera();
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode, width: { ideal: 640 }, height: { ideal: 480 } },
+          audio: false
+        });
+        video.srcObject = stream;
+        await video.play();
+        videoPlaceholder.style.display = 'none';
+        btnToggleCam.textContent = 'Stop Camera';
+        statusText.textContent = 'Tracking live';
+        startDetectionLoop();
+      } catch (err) {
+        showToast('Camera permission denied or unavailable.');
+        console.error(err);
+      }
+    }
+
+    function stopCamera() {
+      if (detectTimer) {
+        clearInterval(detectTimer);
+        detectTimer = null;
+      }
+      if (stream) {
+        stream.getTracks().forEach(t => t.stop());
+        stream = null;
+      }
+      video.srcObject = null;
+      const ctx = overlay.getContext('2d');
+      ctx.clearRect(0, 0, overlay.width, overlay.height);
+      videoPlaceholder.style.display = 'flex';
+      btnToggleCam.textContent = 'Start Camera';
+      statusText.textContent = modelsLoaded ? 'Models ready (local)' : 'Loading AI models…';
+      updateStats(0);
+    }
+
+    function startDetectionLoop() {
+      const options = new faceapi.TinyFaceDetectorOptions({ inputSize: 320, scoreThreshold: 0.5 });
+
+      detectTimer = setInterval(async () => {
+        if (!stream || video.readyState < 2 || isProcessing) return;
+        isProcessing = true;
+
+        try {
+          const displaySize = { width: video.videoWidth, height: video.videoHeight };
+          if (overlay.width !== displaySize.width || overlay.height !== displaySize.height) {
+            overlay.width = displaySize.width;
+            overlay.height = displaySize.height;
+          }
+
+          const detections = await faceapi
+            .detectAllFaces(video, options)
+            .withFaceLandmarks(true)
+            .withFaceDescriptors();
+
+          const ctx = overlay.getContext('2d');
+          ctx.clearRect(0, 0, overlay.width, overlay.height);
+
+          const threshold = parseFloat(thresholdRange.value);
+          const cooldownMs = parseInt(cooldownRange.value, 10) * 1000;
+          const now = Date.now();
+          let dbChanged = false;
+
+          detections.forEach(det => {
+            const box = det.detection.box;
+            const descriptor = Array.from(det.descriptor);
+
+            let bestMatch = null;
+            let bestDist = Infinity;
+            for (const known of faceDB) {
+              const dist = euclideanDistance(descriptor, known.descriptor);
+              if (dist < bestDist) {
+                bestDist = dist;
+                bestMatch = known;
+              }
+            }
+
+            let isKnown = bestMatch && bestDist <= threshold;
+            let labelText = '';
+            let color = '#4f46e5';
+
+            if (isKnown) {
+              const confidence = Math.max(0, Math.round((1 - bestDist) * 100));
+              labelText = `${bestMatch.name} (${confidence}%)`;
+              if (now - bestMatch.lastSeen >= cooldownMs) {
+                bestMatch.seenCount = (bestMatch.seenCount || 1) + 1;
+                bestMatch.lastSeen = now;
+                dbChanged = true;
+              }
+            } else if (autoCaptureToggle.checked) {
+              const newFace = {
+                id: 'f_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+                name: `Person ${faceDB.length + 1}`,
+                descriptor,
+                thumbnail: captureThumbnail(box),
+                firstSeen: now,
+                lastSeen: now,
+                seenCount: 1
+              };
+              faceDB.push(newFace);
+              dbChanged = true;
+              color = '#ea580c';
+              labelText = `NEW: ${newFace.name}`;
+              showToast(`Captured ${newFace.name}`);
+            } else {
+              color = '#ea580c';
+              labelText = 'Unrecognized Face';
+            }
+
+            // Draw bounding box
+            ctx.strokeStyle = color;
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.roundRect(box.x, box.y, box.width, box.height, 8);
+            ctx.stroke();
+
+            // Draw label pill
+            ctx.font = '700 13px "Plus Jakarta Sans", sans-serif';
+            const textWidth = ctx.measureText(labelText).width;
+            const pillW = textWidth + 16;
+            const pillH = 24;
+            const pillY = Math.max(0, box.y - pillH - 6);
+            ctx.fillStyle = color;
+            ctx.beginPath();
+            ctx.roundRect(box.x, pillY, pillW, pillH, 6);
+            ctx.fill();
+
+            ctx.fillStyle = '#ffffff';
+            ctx.fillText(labelText, box.x + 8, pillY + 16);
+          });
+
+          if (dbChanged) {
+            saveDB();
+            renderFaces();
+          }
+          updateStats(detections.length);
+        } catch (err) {
+          console.error(err);
+        } finally {
+          isProcessing = false;
+        }
+      }, 300);
+    }
+
+    btnToggleCam.addEventListener('click', () => {
+      if (stream) stopCamera();
+      else startCamera();
+    });
+
+    btnFlipCam.addEventListener('click', () => {
+      facingMode = facingMode === 'user' ? 'environment' : 'user';
+      if (stream) startCamera();
+    });
+
+    thresholdRange.addEventListener('input', () => {
+      thresholdVal.textContent = Number(thresholdRange.value).toFixed(2);
+    });
+
+    cooldownRange.addEventListener('input', () => {
+      cooldownVal.textContent = `${cooldownRange.value}s`;
+    });
+
+    btnExport.addEventListener('click', () => {
+      const blob = new Blob([JSON.stringify(faceDB, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `facepulse-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Exported JSON backup');
+    });
+
+    btnClear.addEventListener('click', () => confirmModal.classList.add('open'));
+    btnCancelClear.addEventListener('click', () => confirmModal.classList.remove('open'));
+    btnConfirmClear.addEventListener('click', () => {
+      faceDB = [];
+      saveDB();
+      renderFaces();
+      confirmModal.classList.remove('open');
+      showToast('Database cleared');
+    });
+
+    confirmModal.addEventListener('click', e => {
+      if (e.target === confirmModal) confirmModal.classList.remove('open');
+    });
+
+    renderFaces();
+    loadModels();
+  </script>
+</body>
+</html>
